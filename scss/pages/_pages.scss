@@ -1049,3 +1049,46 @@
 }
 
 
+
+/* Resultados unificados cuando se aplica búsqueda o categoría */
+.recipes-unified-results .recipe-grid { display: grid; }
+.recipes-unified-results .recipes-no-results { padding: 1rem 0; }
+
+/* ==========================================
+   DETALLE DE PRODUCTO
+========================================== */
+.product-detail-page .recipes-hero { height: 80px; }
+.product-detail-page .recipes-hero-title { display: none; }
+.product-detail { padding: 14px 0 42px; }
+.product-breadcrumb { display:flex; align-items:center; gap:7px; margin:0 0 18px; font-size:13px; font-weight:600; }
+.product-breadcrumb a:hover { color:var(--primary); }
+.product-detail-main { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:32px; align-items:center; }
+.product-gallery-main { height:420px; display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:9px; background:var(--background, #F5F3EE); box-shadow:none; }
+.product-gallery-main img { display:block; width:100%; height:100%; object-fit:contain; object-position:center; }
+.product-detail-info h1 { margin:0 0 12px; font-size:clamp(30px,4vw,38px); line-height:1.15; font-weight:800; }
+.product-description { max-width:440px; margin:0 0 22px; font-size:16px; line-height:1.45; }
+.product-features { margin:0 0 24px; padding-left:22px; line-height:1.45; }
+.product-detail-info h2 { margin:0 0 12px; font-size:20px; }
+.product-presentations { display:flex; flex-wrap:wrap; gap:9px; margin-bottom:24px; }
+.product-presentations span { min-width:82px; padding:9px 13px; text-align:center; border:1px solid #d7d4ce; border-radius:6px; background:#f8f7f4; box-shadow:var(--shadow); font-weight:700; }
+.product-recipes-cta,.product-buy-cta { min-height:50px; display:flex; align-items:center; justify-content:center; margin-top:10px; padding:12px 18px; border:1px solid #d3d0ca; border-radius:10px; box-shadow:var(--shadow); font-size:18px; font-weight:750; text-align:center; transition:transform .2s ease,background .2s ease; }
+.product-recipes-cta { margin-top:0; background:var(--primary); border-color:var(--primary); color:#fff; }
+.product-buy-cta { background:#f8f7f4; color:#111; }
+.product-recipes-cta:hover,.product-buy-cta:hover { transform:translateY(-2px); }
+.related-products-panel { margin:40px -20px 0; padding:20px; border:1px solid #dedbd5; border-radius:14px; box-shadow:0 2px 8px rgba(0,0,0,.12); }
+.related-products-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.related-products-heading h2 { margin:0; font-size:20px; }
+.related-products-heading>a { font-weight:700; }
+.related-products-heading>a:hover { color:var(--primary); }
+.related-products-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; }
+.related-product-card { min-width:0; overflow:hidden; display:flex; flex-direction:column; padding:0 0 14px; border-radius:6px; background:#f8f7f4; box-shadow:0 2px 4px rgba(0,0,0,.22); transition:transform .2s ease; }
+.related-product-card:hover { transform:translateY(-3px); }
+.related-product-image { height:165px; display:flex; align-items:center; justify-content:center; background:#fff; }
+.related-product-image img { width:100%; height:100%; object-fit:contain; }
+.related-product-card strong { margin:14px 12px 10px; font-size:14px; }
+.related-product-link { margin:0 12px; color:var(--primary); font-weight:600; }
+.is-product-link { cursor:pointer; }
+.is-product-link:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
+@media(max-width:850px) { .product-detail-main { grid-template-columns:1fr; gap:26px; } .product-gallery-main { height:360px; } .product-detail-info { max-width:620px; } .related-products-panel { margin-left:0; margin-right:0; } .related-products-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:480px) { .product-detail { padding-top:12px; } .product-breadcrumb { flex-wrap:wrap; font-size:11px; } .product-gallery-main { height:300px; } .product-detail-info h1 { font-size:29px; } .product-recipes-cta,.product-buy-cta { font-size:16px; } .related-products-panel { padding:13px; } .related-products-heading h2 { font-size:17px; } .related-products-heading>a { font-size:13px; } .related-products-grid { gap:12px; } .related-product-image { height:125px; } .related-product-card strong { font-size:12px; margin:10px 9px; } .related-product-link { font-size:12px; margin:0 9px; } }
+.product-recipes-filter-note { width:min(1200px,calc(100% - 64px)); margin:18px auto; padding:12px 16px; border-left:4px solid var(--primary); background:#fff; font-weight:700; }

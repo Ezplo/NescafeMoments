@@ -71,8 +71,8 @@
 
     <main class="saved-page">
         <div class="saved-tabs" role="tablist" aria-label="Contenido guardado">
-            <button class="saved-tab is-active" type="button" role="tab" aria-selected="true">Recetas</button>
-            <button class="saved-tab" type="button" role="tab" aria-selected="false">Colecciones</button>
+            <button class="saved-tab is-active" type="button" role="tab" aria-selected="true" data-saved-tab="recipes">Recetas</button>
+            <button class="saved-tab" type="button" role="tab" aria-selected="false" data-saved-tab="collections">Colecciones</button>
         </div>
 
         <section class="saved-grid" aria-label="Recetas guardadas">
@@ -85,7 +85,7 @@
                     <h3>Café frío con Vainilla</h3>
                     <p class="card-meta"><span class="saved-star">☆</span> 5.0</p>
                     <p class="card-meta"><span class="saved-clock">◷</span> 6 min</p>
-                    <a href="#" class="text-link card-link">Ver receta →</a>
+                    <a href="receta.html?id=cafe-frio-de-vainilla" class="text-link card-link">Ver receta →</a>
                 </div>
             </article>
 
@@ -98,7 +98,7 @@
                     <h3>Café frappé con miel</h3>
                     <p class="card-meta"><span class="saved-star">☆</span> 4.2</p>
                     <p class="card-meta"><span class="saved-clock">◷</span> 3 min</p>
-                    <a href="#" class="text-link card-link">Ver receta →</a>
+                    <a href="receta.html?id=frappe-con-miel" class="text-link card-link">Ver receta →</a>
                 </div>
             </article>
 
@@ -111,7 +111,7 @@
                     <h3>Hazelnut shaken Latte</h3>
                     <p class="card-meta"><span class="saved-star">☆</span> 5.0</p>
                     <p class="card-meta"><span class="saved-clock">◷</span> 15 min</p>
-                    <a href="#" class="text-link card-link">Ver receta →</a>
+                    <a href="receta.html?id=hazelnut-shaken-latte" class="text-link card-link">Ver receta →</a>
                 </div>
             </article>
 
@@ -124,7 +124,7 @@
                     <h3>Dalgona coco latte</h3>
                     <p class="card-meta"><span class="saved-star">☆</span> 4.2</p>
                     <p class="card-meta"><span class="saved-clock">◷</span> 15 min</p>
-                    <a href="#" class="text-link card-link">Ver receta →</a>
+                    <a href="receta.html?id=dalgona-coco" class="text-link card-link">Ver receta →</a>
                 </div>
             </article>
 
@@ -137,7 +137,7 @@
                     <h3>Cappuccino de vainilla francesa</h3>
                     <p class="card-meta"><span class="saved-star">☆</span> 4.6</p>
                     <p class="card-meta"><span class="saved-clock">◷</span> 5 min</p>
-                    <a href="#" class="text-link card-link">Ver receta →</a>
+                    <a href="receta.html?id=cappuccino-vainilla-francesa" class="text-link card-link">Ver receta →</a>
                 </div>
             </article>
 
@@ -150,7 +150,7 @@
                     <h3>Dolca Amanecer</h3>
                     <p class="card-meta"><span class="saved-star">☆</span> 4.5</p>
                     <p class="card-meta"><span class="saved-clock">◷</span> 15 min</p>
-                    <a href="#" class="text-link card-link">Ver receta →</a>
+                    <a href="receta.html?id=dolca-amanecer" class="text-link card-link">Ver receta →</a>
                 </div>
             </article>
 
@@ -163,7 +163,7 @@
                     <h3>Espresso mezcalero</h3>
                     <p class="card-meta"><span class="saved-star">☆</span> 3.5</p>
                     <p class="card-meta"><span class="saved-clock">◷</span> 20 min</p>
-                    <a href="#" class="text-link card-link">Ver receta →</a>
+                    <a href="receta.html?id=espresso-mezcalero" class="text-link card-link">Ver receta →</a>
                 </div>
             </article>
 
@@ -176,7 +176,7 @@
                     <h3>Frappé Choco-Galleta</h3>
                     <p class="card-meta"><span class="saved-star">☆</span> 4.8</p>
                     <p class="card-meta"><span class="saved-clock">◷</span> 20 min</p>
-                    <a href="#" class="text-link card-link">Ver receta →</a>
+                    <a href="receta.html?id=frappe-choco-galleta" class="text-link card-link">Ver receta →</a>
                 </div>
             </article>
 
@@ -189,7 +189,7 @@
                     <h3>Easy Moka</h3>
                     <p class="card-meta"><span class="saved-star">☆</span> 4.3</p>
                     <p class="card-meta"><span class="saved-clock">◷</span> 20 min</p>
-                    <a href="#" class="text-link card-link">Ver receta →</a>
+                    <a href="receta.html?id=easy-moka" class="text-link card-link">Ver receta →</a>
                 </div>
             </article>
 
@@ -202,10 +202,12 @@
                     <h3>Moka Chips</h3>
                     <p class="card-meta"><span class="saved-star">☆</span> 4.8</p>
                     <p class="card-meta"><span class="saved-clock">◷</span> 24 min</p>
-                    <a href="#" class="text-link card-link">Ver receta →</a>
+                    <a href="receta.html?id=moka-chips" class="text-link card-link">Ver receta →</a>
                 </div>
             </article>
         </section>
+        <section class="saved-collections" aria-label="Mis colecciones" hidden></section>
+        <section class="saved-collection-detail" aria-label="Detalle de colección" hidden></section>
     </main>
 
     <footer class="site-footer footer">
@@ -251,5 +253,6 @@
         </div>
     </footer>
 
+    <script src="js/app.js"></script>
 </body>
 </html>

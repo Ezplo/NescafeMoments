@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <title>Receta | NESCAFÉ Moments</title>
+</head>
+<body class="recipe-detail-page">
+    <section class="hero recipes-hero">
+
+        <!-- IMAGEN DE FONDO DEL HEADER -->
+        <img
+            src="img/headers/recetas.png"
+            alt=""
+            class="hero-background hero__background"
+            aria-hidden="true"
+        >
+
+        <header class="site-header header">
+
+            <div class="header-top container header__top">
+
+                <a href="index.html" class="brand header__brand">
+                    <img src="img/logo-blanco.png" width="150" alt="Logo Nescafé">
+                </a>
+
+                <form class="search-form" role="search">
+                    <label for="site-search" class="sr-only">Buscar</label>
+
+                    <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="10.8" cy="10.8" r="6.4"></circle>
+                        <path d="m16 16 4.2 4.2"></path>
+                    </svg>
+
+                    <input
+                        id="site-search"
+                        type="search"
+                        placeholder="Buscar recetas, ingredientes..."
+                    >
+
+                    <button type="reset" class="search-clear"
+                        aria-label="Limpiar búsqueda"></button>
+                </form>
+
+                <div class="header-actions header__actions">
+
+                    <button class="icon-button" type="button" aria-label="Notificaciones">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+                            <path d="M10 21h4"></path>
+                        </svg>
+                    </button>
+
+                    <a href="perfil.html" class="user-menu">
+                        <span class="user-avatar">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="12" cy="8" r="4"></circle>
+                                <path d="M4 21c.7-4.2 3.5-6.3 8-6.3s7.3 2.1 8 6.3"></path>
+                            </svg>
+                        </span>
+
+                        <span class="user-name">Nombre</span>
+                        <span class="chevron" aria-hidden="true"></span>
+                    </a>
+
+                </div>
+            </div>
+
+            <!-- NAVBAR -->
+            <nav class="main-nav container navigation" aria-label="Navegación principal">
+
+                <a href="index.html" class="nav-link navigation__link">Inicio</a>
+
+                <a href="recetas.html" class="nav-link is-active navigation__link">Recetas</a>
+
+                <a href="misiones_y_recompensas.html" class="nav-link navigation__link">
+                    Misiones y Recompensas
+                </a>
+
+                <a href="guardados.html" class="nav-link navigation__link">Guardados</a>
+
+                <a href="productos.html" class="nav-link navigation__link">Productos</a>
+
+            </nav>
+        </header>
+
+        <!-- TÍTULO DEL HEADER -->
+        <div class="recipes-hero-title">
+            <h1>Prepara tu receta favorita</h1>
+        </div>
+
+    </section>
+  <main class="recipe-detail container">
+    <nav class="recipe-breadcrumb" aria-label="Ruta de navegación">
+      <a href="recetas.html">← Regresar</a><span>|</span><span>Recetas</span><span>›</span><strong id="recipe-breadcrumb-title">Receta</strong>
+    </nav>
+    <section class="recipe-intro">
+      <div class="recipe-detail-image"><img id="recipe-image" src="" alt=""></div>
+      <div class="recipe-detail-info">
+        <h1 id="recipe-title"></h1>
+        <div class="recipe-detail-meta">
+          <span>☆ <b id="recipe-rating"></b></span><span>◷ <b id="recipe-time"></b></span><span>◉ <b id="recipe-difficulty"></b></span>
+        </div>
+        <p class="recipe-description" id="recipe-description">Una bebida deliciosa para disfrutar en cualquier momento.</p>
+        <h2>Ingredientes</h2>
+        <ul id="recipe-ingredients"></ul>
+      </div>
+    </section>
+    <section class="recipe-steps-section">
+      <h2>Pasos</h2>
+      <ol id="recipe-steps" class="recipe-steps"></ol>
+      <p class="steps-hint">Marca cada paso conforme prepares tu bebida.</p>
+      <button class="recipe-finish-button" id="finish-recipe" type="button" disabled>¡Acabé la receta!</button>
+    </section>
+    <section class="recipe-product-section">
+      <h2>Productos NESCAFÉ utilizados</h2>
+      <article class="recipe-product-card">
+        <img id="recipe-product-image" src="" alt="">
+        <div><h3 id="recipe-product-name"></h3><p>Producto utilizado en esta preparación</p></div>
+        <a href="productos.html" class="recipe-product-link">Ver producto →</a>
+      </article>
+    </section>
+    <section class="related-recipes-panel">
+      <h2>Recetas relacionadas</h2>
+      <div class="related-recipes-grid" id="related-recipes"></div>
+    </section>
+  </main>
+<footer class="site-footer footer">
+
+        <div class="footer-inner container footer__inner">
+
+            <div class="footer-brand-column">
+                <a href="index.html" class="brand footer-brand header__brand">
+                    <img src="img/logo-blanco.png" width="150" alt="Logo Nescafé">
+                </a>
+
+                <p>
+                    Ideas, recetas y momentos para hacer<br>
+                    de cada día algo especial.
+                </p>
+
+                <img src="img/Footer-cafe.png"
+                    class="footer-coffee-beans" alt="" aria-hidden="true">
+            </div>
+
+            <div class="footer-column">
+                <h2>NAVEGACIÓN</h2>
+                <a href="index.html">Inicio</a>
+                <a href="recetas.html">Explorar recetas</a>
+                <a href="misiones_y_recompensas.html">Misiones</a>
+                <a href="guardados.html">Guardados</a>
+                <a href="productos.html">Productos</a>
+            </div>
+
+            <div class="footer-column">
+                <h2>AYUDA</h2>
+                <a href="#">FAQ</a>
+                <a href="#">Centro de ayuda</a>
+                <a href="#">Contacto / Soporte</a>
+                <a href="#">Términos y condiciones</a>
+                <a href="#">Aviso de privacidad</a>
+            </div>
+
+            <div class="footer-column">
+                <h2>SOBRE NOSOTROS</h2>
+                <a href="#">Sobre NESCAFÉ</a>
+                <a href="#">Sustentabilidad</a>
+                <a href="#">Nuestra historia</a>
+                <a href="#">Trabaja con nosotros</a>
+            </div>
+
+            <div class="footer-bottom">
+                <p>© 2026 NESCAFÉ. Todos los derechos reservados.</p>
+                <span>México (MX)</span>
+            </div>
+
+        </div>
+    </footer>
+  <div class="recipe-success-overlay" id="recipe-success" aria-hidden="true">
+    <section class="recipe-success-modal" role="dialog" aria-modal="true" aria-labelledby="success-title">
+      <button class="success-close" id="success-close" type="button" aria-label="Cerrar">×</button>
+      <div class="success-medal" aria-hidden="true">♛</div>
+      <h2 id="success-title">¡Receta completada!</h2>
+      <h3 id="success-recipe-name"></h3>
+      <p class="success-xp" id="success-xp">XP</p>
+      <h3 class="success-level">Nivel 8</h3>
+      <div class="xp-track"><span id="xp-progress"></span></div>
+      <p class="xp-count" id="xp-count">6500/8000 XP</p>
+      <h3 class="rating-question">¿Cómo te quedó la receta?</h3>
+      <div class="recipe-rating-stars" role="group" aria-label="Califica la receta">
+        <button type="button" data-rating="1" aria-label="1 estrella">★</button>
+        <button type="button" data-rating="2" aria-label="2 estrellas">★</button>
+        <button type="button" data-rating="3" aria-label="3 estrellas">★</button>
+        <button type="button" data-rating="4" aria-label="4 estrellas">★</button>
+        <button type="button" data-rating="5" aria-label="5 estrellas">☆</button>
+      </div>
+      <div class="success-actions">
+        <a class="success-primary" href="recetas.html">Explorar más recetas</a>
+        <a href="misiones_y_recompensas.html">Ver misiones</a>
+        <button id="success-return" type="button">Regresar</button>
+      </div>
+    </section>
+  </div>
+  <script src="js/recetas-data.js"></script>
+  <script src="js/productos-data.js"></script>
+  <script src="js/receta.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
