@@ -2,6 +2,7 @@
 (() => {
   const STORAGE_KEY = 'nescafe-moments-saved-recipes-v2';
   const COLLECTIONS_KEY = 'nescafe-moments-collections-v1';
+  const CATALOG_KEY = 'nescafe-moments-recipe-catalog-v1';
   const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const recipeId = card => card.querySelector('img')?.getAttribute('src')?.split('/').pop() || norm(card.querySelector('h3')?.textContent);
   const recipeCards = [...document.querySelectorAll('.recipe-card:not(.saved-card)')];
@@ -12,15 +13,24 @@
     if(img && title) catalog.set(recipeId(card), {id:recipeId(card), title:title.textContent.trim(), image:img.getAttribute('src'), meta:[...card.querySelectorAll('.card-meta')].map(x=>x.textContent.trim())});
   });
   savedCards.forEach(card => { const img=card.querySelector('img'), title=card.querySelector('h3'); if(img&&title)catalog.set(recipeId(card),{id:recipeId(card),title:title.textContent.trim(),image:img.getAttribute('src'),meta:[...card.querySelectorAll('.card-meta')].map(x=>x.textContent.trim())}); });
+  try { const storedCatalog=JSON.parse(localStorage.getItem(CATALOG_KEY)||'[]'); if(Array.isArray(storedCatalog))storedCatalog.forEach(item=>{if(item&&typeof item.id==='string'&&item.title)catalog.set(item.id,item);}); } catch {}
+  const persistCatalog=()=>{try{localStorage.setItem(CATALOG_KEY,JSON.stringify([...catalog.values()]));return true;}catch(error){console.error('No fue posible guardar el catálogo de recetas:',error);return false;}};
   let saved=[]; try { saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]'); if(!Array.isArray(saved))saved=[]; } catch {}
   // Persistimos metadata para que Guardados pueda construir cards aunque la receta provenga de otra página.
   saved.forEach(item=>{if(item&&typeof item==='object'&&item.id)catalog.set(item.id,item);});
   if(!saved.length){try{const old=JSON.parse(localStorage.getItem('nescafe-moments-saved-recipes-v1')||'[]');saved=Array.isArray(old)?old:[]}catch{}}
   const savedSet=new Set(saved.map(item=>typeof item==='string'?item:item.id).filter(Boolean));
-  let collections=[]; try { collections=JSON.parse(localStorage.getItem(COLLECTIONS_KEY)||'[]'); if(!Array.isArray(collections))collections=[]; } catch {}
-  const persistCollections=()=>localStorage.setItem(COLLECTIONS_KEY,JSON.stringify(collections));
+  let collections=[];
+  try {
+    const storedCollections=JSON.parse(localStorage.getItem(COLLECTIONS_KEY)||'[]');
+    if(Array.isArray(storedCollections)) collections=storedCollections
+      .filter(c=>c&&typeof c==='object'&&typeof c.id==='string'&&typeof c.name==='string')
+      .map(c=>({...c,name:c.name.trim(),recipeIds:[...new Set((Array.isArray(c.recipeIds)?c.recipeIds:[]).filter(id=>typeof id==='string'))]}))
+      .filter(c=>c.name);
+  } catch { collections=[]; }
+  const persistCollections=()=>{ try { localStorage.setItem(COLLECTIONS_KEY,JSON.stringify(collections)); return true; } catch (error) { console.error('No fue posible guardar las colecciones:',error); return false; } };
   let activeCollection=null;
-  const persist=()=>localStorage.setItem(STORAGE_KEY,JSON.stringify([...savedSet].map(id=>catalog.get(id)||{id,title:id,image:'',meta:[]})));
+  const persist=()=>{ try { localStorage.setItem(STORAGE_KEY,JSON.stringify([...savedSet].map(id=>catalog.get(id)||{id,title:id,image:'',meta:[]}))); return true; } catch(error) { console.error('No fue posible guardar las recetas:',error); return false; } };
   const savedPage=document.querySelector('.saved-grid');
   function makeSavedCard(data){
     const template=savedCards[0]; if(!template)return null;
@@ -59,27 +69,37 @@
     collections.forEach(c=>{
       const card=document.createElement('article');card.className='collection-card';
       const cover=document.createElement('a');cover.className='collection-cover';cover.href=`coleccion.html?id=${encodeURIComponent(c.id)}`;cover.innerHTML=collectionCover(c);
+      const menuWrap=document.createElement('div');menuWrap.className='collection-card-menu';
+      const menuButton=document.createElement('button');menuButton.type='button';menuButton.className='collection-menu-trigger';menuButton.dataset.collectionMenuToggle=c.id;menuButton.setAttribute('aria-label',`Opciones de ${c.name}`);menuButton.setAttribute('aria-expanded','false');menuButton.innerHTML='<span aria-hidden="true">⋮</span>';
+      const menu=document.createElement('div');menu.className='collection-menu';menu.hidden=true;menu.setAttribute('role','menu');
+      const rename=document.createElement('button');rename.type='button';rename.dataset.collectionRename=c.id;rename.setAttribute('role','menuitem');rename.innerHTML='<span aria-hidden="true">✎</span> Renombrar';
+      const changeCover=document.createElement('label');changeCover.className='collection-menu-upload';changeCover.setAttribute('role','menuitem');changeCover.innerHTML='<span aria-hidden="true">▧</span> Cambiar portada<input type="file" accept="image/*" hidden data-collection-cover="'+escapeHTML(c.id)+'">';
+      const del=document.createElement('button');del.type='button';del.className='is-danger';del.dataset.collectionDelete=c.id;del.setAttribute('role','menuitem');del.innerHTML='<span aria-hidden="true">⌫</span> Eliminar';
+      menu.append(rename,changeCover,del);menuWrap.append(menuButton,menu);
       const info=document.createElement('div');info.className='collection-card-info';
       const title=document.createElement('h3');title.textContent=c.name;
       const count=document.createElement('p');count.textContent=`${(c.recipeIds||[]).length} ${(c.recipeIds||[]).length===1?'receta':'recetas'}`;
       const open=document.createElement('a');open.className='collection-open-link';open.href=`coleccion.html?id=${encodeURIComponent(c.id)}`;open.textContent='Abrir colección →';
-      info.append(title,count,open);card.append(cover,info);collectionGrid.append(card);
+      info.append(title,count,open);card.append(cover,menuWrap,info);collectionGrid.append(card);
     });
-    collectionGrid.hidden=collections.length===0||activeSavedTab()!=='collections';
+    const createCard=document.createElement('button');
+    createCard.type='button';createCard.className='collection-create-card';createCard.dataset.createEmptyCollection='';
+    createCard.innerHTML='<span class="collection-create-plus" aria-hidden="true">+</span><strong>Crear colección</strong><span>Organiza tus recetas por ocasión o momento</span>';
+    collectionGrid.append(createCard);
+    collectionGrid.hidden=activeSavedTab()!=='collections';
     renderCollectionDetail();
   }
   function activeSavedTab(){return document.querySelector('.saved-tab.is-active')?.dataset.savedTab || 'recipes';}
   function renderSaved(){
     if(!savedPage)return;
     const tab=activeSavedTab();
-    const idsInCollections=new Set(collections.flatMap(c=>c.recipeIds||[]));
     savedPage.querySelectorAll('.saved-card').forEach(c=>c.remove());
-    const visibleIds=[...savedSet].filter(id=>!idsInCollections.has(id));
+    const visibleIds=[...savedSet];
     visibleIds.forEach(id=>{const data=catalog.get(id);if(data){const c=makeSavedCard(data);if(c)savedPage.append(c);}});
     let message=savedPage.querySelector('[data-empty-saved]'); if(!message){message=document.createElement('p');message.dataset.emptySaved='';message.className='saved-empty-message';savedPage.append(message);}
-    message.textContent='Aún no tienes recetas guardadas fuera de tus colecciones.';message.hidden=visibleIds.length>0;
+    message.textContent='Aún no tienes recetas en Guardados.';message.hidden=visibleIds.length>0;
     savedPage.hidden=tab!=='recipes';
-    if(collectionGrid){collectionGrid.hidden=tab!=='collections'||collections.length===0;}
+    if(collectionGrid){collectionGrid.hidden=tab!=='collections';}
     if(collectionDetail)collectionDetail.hidden=true;
     renderCollections();
   }
@@ -90,15 +110,28 @@
     if(!collection){collectionPage.innerHTML='<div class="collection-page-empty"><h1>Colección no encontrada</h1><a href="guardados.html">Volver a Guardados</a></div>';}
     else{
       const hero=document.createElement('section');hero.className='collection-page-hero';
-      hero.innerHTML=`<a class="collection-page-back" href="guardados.html">← Volver a Guardados</a><div class="collection-page-cover">${collectionCover(collection)}</div><div class="collection-page-heading"><span>NESCAFÉ MOMENTS · COLECCIÓN</span><h1>${escapeHTML(collection.name)}</h1><p>${collection.recipeIds.length} ${collection.recipeIds.length===1?'receta':'recetas'}</p><div class="collection-page-actions"><label class="collection-cover-upload">Cambiar portada<input type="file" accept="image/*" hidden></label><button type="button" data-page-rename>Renombrar</button><button type="button" data-page-delete>Eliminar</button></div></div>`;
+      hero.innerHTML=`<a class="collection-page-back" href="guardados.html">← Volver a Guardados</a><div class="collection-page-cover">${collectionCover(collection)}</div><div class="collection-page-heading"><span>NESCAFÉ MOMENTS · COLECCIÓN</span><h1>${escapeHTML(collection.name)}</h1><p>${(collection.recipeIds||[]).length} ${(collection.recipeIds||[]).length===1?'receta':'recetas'}</p><div class="collection-page-actions"><label class="collection-cover-upload">Cambiar portada<input type="file" accept="image/*" hidden></label><button type="button" data-page-rename>Renombrar</button><button type="button" data-page-delete>Eliminar</button></div></div>`;
       const grid=document.createElement('div');grid.className='saved-grid collection-page-grid';
-      collection.recipeIds.forEach(recipe=>{const data=catalog.get(recipe);if(data){const card=makeSavedCard(data);if(card){card.dataset.collectionRecipe=recipe;const mark=card.querySelector('.saved-bookmark');if(mark){mark.textContent='×';mark.classList.add('collection-remove');mark.setAttribute('aria-label','Quitar de colección');}grid.append(card);}}});
+      (collection.recipeIds||[]).forEach(recipe=>{const data=catalog.get(recipe);if(data){const card=makeSavedCard(data);if(card){card.dataset.collectionRecipe=recipe;const mark=card.querySelector('.saved-bookmark');if(mark){mark.textContent='×';mark.classList.add('collection-remove');mark.setAttribute('aria-label','Quitar de colección');}grid.append(card);}}});
       const empty=document.createElement('p');empty.className='saved-empty-message';empty.textContent='Esta colección aún no tiene recetas.';empty.hidden=grid.children.length>0;
       collectionPage.append(hero,grid,empty);
-      hero.querySelector('input[type=file]').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{collection.coverImage=reader.result;persistCollections();hero.querySelector('.collection-page-cover').innerHTML=collectionCover(collection);};reader.readAsDataURL(file);});
-      hero.querySelector('[data-page-rename]').addEventListener('click',()=>{const name=prompt('Nuevo nombre de la colección:',collection.name);if(name?.trim()){collection.name=name.trim();persistCollections();location.reload();}});
-      hero.querySelector('[data-page-delete]').addEventListener('click',()=>{if(confirm(`¿Eliminar la colección "${collection.name}"? Las recetas seguirán en Guardados.`)){collections=collections.filter(c=>c.id!==collection.id);persistCollections();location.href='guardados.html';}});
-      grid.addEventListener('click',e=>{const remove=e.target.closest('.collection-remove');if(!remove)return;const card=remove.closest('.saved-card');collection.recipeIds=collection.recipeIds.filter(x=>x!==card.dataset.collectionRecipe);persistCollections();card.remove();const count=hero.querySelector('.collection-page-heading p');count.textContent=`${collection.recipeIds.length} ${collection.recipeIds.length===1?'receta':'recetas'}`;empty.hidden=grid.children.length>0;hero.querySelector('.collection-page-cover').innerHTML=collectionCover(collection);});
+      hero.querySelector('input[type=file]').addEventListener('change',e=>{
+        const file=e.target.files[0]; if(!file)return;
+        if(!file.type.startsWith('image/')){alert('Selecciona un archivo de imagen válido.');e.target.value='';return;}
+        if(file.size>2*1024*1024){alert('La imagen debe pesar máximo 2 MB para no saturar el almacenamiento del navegador.');e.target.value='';return;}
+        const reader=new FileReader();
+        reader.onload=()=>{collection.coverImage=reader.result;persistCollections();hero.querySelector('.collection-page-cover').innerHTML=collectionCover(collection);};
+        reader.onerror=()=>alert('No se pudo leer la imagen. Inténtalo nuevamente.');
+        reader.readAsDataURL(file);
+      });
+      hero.querySelector('[data-page-rename]').dataset.collectionRename=collection.id;
+      hero.querySelector('[data-page-delete]').dataset.collectionDelete=collection.id;
+      grid.addEventListener('click',e=>{
+        const remove=e.target.closest('.collection-remove'); if(!remove)return;
+        e.preventDefault(); e.stopPropagation();
+        const card=remove.closest('.saved-card'); const recipe=card?.dataset.collectionRecipe;
+        if(recipe) openCollectionRemoveModal(recipe, collection.id);
+      });
     }
   }
   function ensureSaveModal(){
@@ -108,16 +141,69 @@
     document.body.append(overlay);return overlay;
   }
   let pendingRecipe=null;
-  function openSaveModal(id){pendingRecipe=id;const overlay=ensureSaveModal(),content=overlay.querySelector('.save-modal-content');const already=savedSet.has(id);
-    content.innerHTML=`<span class="save-modal-kicker">NESCAFÉ MOMENTS</span><h2 id="save-modal-title">${already?'Organiza tu receta':'Guardar receta'}</h2><p>Guarda esta receta en tus favoritos o agrégala a una colección para encontrarla fácilmente.</p><div class="save-modal-options"><button type="button" class="save-option" data-save-general><span class="save-option-icon">♡</span><span><strong>Mis recetas guardadas</strong><small>Guardar en favoritos generales</small></span><span class="save-option-arrow">→</span></button>${collections.map(c=>`<button type="button" class="save-option" data-save-collection="${c.id}"><span class="save-option-icon">▤</span><span><strong>${escapeHTML(c.name)}</strong><small>${c.recipeIds.length} ${c.recipeIds.length===1?'receta':'recetas'}</small></span><span class="save-option-arrow">→</span></button>`).join('')}<button type="button" class="save-option save-option-create" data-create-collection><span class="save-option-icon">+</span><span><strong>Crear una colección</strong><small>Organiza recetas por ocasión, sabor o momento</small></span><span class="save-option-arrow">→</span></button></div>`;
+  let pendingRemoval=null;
+  let pendingCollectionAction=null;
+  let pendingGeneralRemoval=null;
+  function openSaveModal(id){
+    pendingRecipe=id;
+    const overlay=ensureSaveModal(),content=overlay.querySelector('.save-modal-content');
+    const inGeneral=savedSet.has(id);
+    content.innerHTML=`<span class="save-modal-kicker">NESCAFÉ MOMENTS</span><h2 id="save-modal-title">Organiza tu receta</h2><p>Elige dónde quieres guardar esta receta. Guardados y Colecciones funcionan por separado.</p><div class="save-modal-options"><button type="button" class="save-option ${inGeneral?'is-selected':''}" data-save-general aria-pressed="${inGeneral}"><span class="save-option-icon">♡</span><span><strong>Guardados generales</strong><small>${inGeneral?'Ya está en Guardados · Pulsa para quitarla':'Guardar en tu biblioteca general'}</small></span><span class="save-option-status">${inGeneral?'✓':''}</span></button>${collections.map(c=>{const included=(c.recipeIds||[]).includes(id);return `<button type="button" class="save-option ${included?'is-selected':''}" data-save-collection="${escapeHTML(c.id)}" aria-pressed="${included}"><span class="save-option-icon">▤</span><span><strong>${escapeHTML(c.name)}</strong><small>${included?'Ya está en esta colección · Pulsa para quitarla':`${(c.recipeIds||[]).length} ${(c.recipeIds||[]).length===1?'receta':'recetas'} · Agregar aquí`}</small></span><span class="save-option-status">${included?'✓':''}</span></button>`;}).join('')}<button type="button" class="save-option save-option-create" data-create-collection><span class="save-option-icon">+</span><span><strong>Crear una colección</strong><small>Organiza recetas por ocasión, sabor o momento</small></span><span class="save-option-arrow">→</span></button></div>`;
+    overlay.hidden=false;document.body.classList.add('modal-open');overlay.querySelector('.save-modal-close').focus();
+  }
+  function openCollectionRemoveModal(recipe,collectionId){
+    pendingRemoval={recipe,collectionId};
+    const data=catalog.get(recipe);
+    const overlay=ensureSaveModal(),content=overlay.querySelector('.save-modal-content');
+    content.innerHTML=`<span class="save-modal-kicker">EDITAR COLECCIÓN</span><h2 id="save-modal-title">Quitar receta</h2><p><strong>${escapeHTML(data?.title||'Esta receta')}</strong> se quitará de esta colección. ¿Quieres conservarla también en Guardados?</p><div class="save-modal-options"><button type="button" class="save-option" data-remove-keep><span class="save-option-icon">♡</span><span><strong>Sí, conservar en Guardados</strong><small>Se quitará solo de esta colección. Si no estaba en Guardados, se agregará.</small></span><span class="save-option-arrow">→</span></button><button type="button" class="save-option" data-remove-everywhere><span class="save-option-icon">⌫</span><span><strong>No, quitar también de Guardados</strong><small>Se quitará de esta colección y de Guardados, pero seguirá en las demás colecciones.</small></span><span class="save-option-arrow">→</span></button><button type="button" class="collection-cancel" data-remove-cancel>Cancelar</button></div>`;
+    overlay.hidden=false;document.body.classList.add('modal-open');overlay.querySelector('.save-modal-close').focus();
+  }
+  function openRenameCollectionModal(collectionId){
+    const c=collections.find(item=>item.id===collectionId);if(!c)return;
+    pendingCollectionAction={type:'rename',id:collectionId};
+    const overlay=ensureSaveModal(),content=overlay.querySelector('.save-modal-content');
+    content.innerHTML=`<span class="save-modal-kicker">PERSONALIZA TU ESPACIO</span><h2 id="save-modal-title">Renombrar colección</h2><p>Cambia el nombre para identificar fácilmente tus recetas.</p><form class="collection-create-form" data-rename-collection-form><label for="collection-rename-input">Nombre de la colección</label><input id="collection-rename-input" maxlength="40" value="${escapeHTML(c.name)}" autocomplete="off" required><p class="collection-form-error" role="alert" aria-live="polite" hidden></p><div class="collection-create-actions"><button type="button" class="collection-cancel">Cancelar</button><button type="submit" class="collection-submit">Guardar cambios</button></div></form>`;
+    overlay.hidden=false;document.body.classList.add('modal-open');content.querySelector('input').focus();content.querySelector('input').select();
+  }
+  function openDeleteCollectionModal(collectionId){
+    const c=collections.find(item=>item.id===collectionId);if(!c)return;
+    pendingCollectionAction={type:'delete',id:collectionId};
+    const overlay=ensureSaveModal(),content=overlay.querySelector('.save-modal-content');
+    content.innerHTML=`<span class="save-modal-kicker">NESCAFÉ MOMENTS</span><h2 id="save-modal-title">¿Eliminar colección?</h2><p>Vas a eliminar <strong>${escapeHTML(c.name)}</strong>. Esta acción quitará la colección, pero tus recetas seguirán en Guardados y en cualquier otra colección.</p><div class="collection-create-actions"><button type="button" class="collection-cancel">Cancelar</button><button type="button" class="collection-submit collection-submit-danger" data-confirm-delete-collection>Eliminar colección</button></div>`;
+    overlay.hidden=false;document.body.classList.add('modal-open');content.querySelector('.collection-cancel').focus();
+  }
+  function openGeneralRemoveModal(recipe){
+    pendingGeneralRemoval=recipe;const data=catalog.get(recipe);
+    const memberships=collections.filter(c=>(c.recipeIds||[]).includes(recipe));
+    const overlay=ensureSaveModal(),content=overlay.querySelector('.save-modal-content');
+    content.innerHTML=`<span class="save-modal-kicker">TUS RECETAS</span><h2 id="save-modal-title">Quitar de Guardados</h2><p><strong>${escapeHTML(data?.title||'Esta receta')}</strong> está en Guardados generales${memberships.length?` y en ${memberships.length===1?'una colección':`${memberships.length} colecciones`}`:''}. ¿Qué quieres hacer?</p><div class="save-modal-options"><button type="button" class="save-option" data-general-remove-only><span class="save-option-icon">♡</span><span><strong>Quitar solo de Guardados</strong><small>La receta permanecerá en ${memberships.length?'sus colecciones':'tu catálogo'}.</small></span><span class="save-option-arrow">→</span></button><button type="button" class="save-option" data-general-remove-all><span class="save-option-icon">⌫</span><span><strong>Quitar también de colecciones</strong><small>Se eliminará de Guardados y de todas las colecciones donde esté.</small></span><span class="save-option-arrow">→</span></button><button type="button" class="collection-cancel" data-general-remove-cancel>Cancelar</button></div>`;
     overlay.hidden=false;document.body.classList.add('modal-open');overlay.querySelector('.save-modal-close').focus();
   }
   function escapeHTML(str){return String(str).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
-  function closeSaveModal(){const overlay=document.querySelector('.save-modal-overlay');if(overlay)overlay.hidden=true;document.body.classList.remove('modal-open');pendingRecipe=null;}
-  function showCreateCollectionModal(){const overlay=ensureSaveModal(),content=overlay.querySelector('.save-modal-content');content.innerHTML='<span class="save-modal-kicker">NUEVA COLECCIÓN</span><h2 id="save-modal-title">Crear una colección</h2><p>Elige un nombre para agrupar tus recetas favoritas.</p><form class="collection-create-form"><label for="collection-name-input">Nombre de la colección</label><input id="collection-name-input" maxlength="40" placeholder="Ej. Cafés para la mañana" required><div class="collection-create-actions"><button type="button" class="collection-cancel">Cancelar</button><button type="submit" class="collection-submit">Crear colección</button></div></form>';content.querySelector('input').focus();}
-  function createCollection(name,addCurrent=true){const trimmed=name.trim();if(!trimmed)return;const c={id:'collection-'+Date.now(),name:trimmed,recipeIds:[]};if(addCurrent&&pendingRecipe){if(!savedSet.has(pendingRecipe))savedSet.add(pendingRecipe);c.recipeIds.push(pendingRecipe);persist();updateButtons();}collections.push(c);persistCollections();closeSaveModal();renderCollections();}
+  function closeSaveModal(){const overlay=document.querySelector('.save-modal-overlay');if(overlay)overlay.hidden=true;document.body.classList.remove('modal-open');pendingRecipe=null;pendingRemoval=null;pendingCollectionAction=null;pendingGeneralRemoval=null;}
+  function showCreateCollectionModal(){
+    const overlay=ensureSaveModal(),content=overlay.querySelector('.save-modal-content');
+    content.innerHTML='<span class="save-modal-kicker">NUEVA COLECCIÓN</span><h2 id="save-modal-title">Crear una colección</h2><p>Elige un nombre para agrupar tus recetas favoritas.</p><form class="collection-create-form"><label for="collection-name-input">Nombre de la colección</label><input id="collection-name-input" maxlength="40" placeholder="Ej. Cafés para la mañana" autocomplete="off" required><p class="collection-form-error" role="alert" aria-live="polite" hidden></p><div class="collection-create-actions"><button type="button" class="collection-cancel">Cancelar</button><button type="submit" class="collection-submit">Crear colección</button></div></form>';
+    content.querySelector('input').focus();
+  }
+  function createCollection(name,addCurrent=true){
+    const trimmed=String(name||'').trim();
+    const form=document.querySelector('.collection-create-form');
+    const input=form?.querySelector('input');
+    const error=form?.querySelector('.collection-form-error');
+    const showError=message=>{if(error){error.textContent=message;error.hidden=false;}if(input){input.setAttribute('aria-invalid','true');input.focus();}};
+    if(!trimmed){showError('Escribe un nombre para tu colección.');return false;}
+    if(collections.some(c=>norm(c.name)===norm(trimmed))){showError('Ya existe una colección con ese nombre. Elige otro.');return false;}
+    const id=(window.crypto&&typeof window.crypto.randomUUID==='function')?`collection-${window.crypto.randomUUID()}`:`collection-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
+    const c={id,name:trimmed,recipeIds:[]};
+    if(addCurrent&&pendingRecipe)c.recipeIds.push(pendingRecipe);
+    if(addCurrent&&pendingRecipe)persistCatalog();
+    collections.push(c);
+    if(!persistCollections()){collections.pop();showError('No se pudo guardar la colección. Revisa el almacenamiento disponible en tu navegador.');return false;}
+    closeSaveModal();renderCollections();updateButtons();return true;
+  }
   function updateButtons(){
-    document.querySelectorAll('.bookmark-button').forEach(btn=>{const card=btn.closest('.recipe-card');if(!card)return;const active=savedSet.has(recipeId(card));btn.classList.toggle('is-saved',active);btn.setAttribute('aria-pressed',String(active));btn.setAttribute('aria-label',active?'Quitar de guardados':'Guardar receta');});
+    document.querySelectorAll('.bookmark-button').forEach(btn=>{const card=btn.closest('.recipe-card');if(!card)return;const id=recipeId(card);const active=savedSet.has(id)||collections.some(c=>(c.recipeIds||[]).includes(id));btn.classList.toggle('is-saved',active);btn.setAttribute('aria-pressed',String(active));btn.setAttribute('aria-label',active?'Administrar receta guardada':'Guardar receta');});
     if(savedPage)renderSaved();
   }
   updateButtons();
@@ -166,27 +252,86 @@
       card.hidden=!(match&&(!term||text.includes(term)));
     });
   }
-  document.addEventListener('submit',e=>{const form=e.target.closest('.collection-create-form');if(form){e.preventDefault();createCollection(form.querySelector('input').value,true);}});
+  document.addEventListener('submit',e=>{
+    const renameForm=e.target.closest('[data-rename-collection-form]');
+    if(renameForm){
+      e.preventDefault();const c=collections.find(item=>item.id===pendingCollectionAction?.id);const input=renameForm.querySelector('input');const error=renameForm.querySelector('.collection-form-error');const name=input.value.trim();
+      if(!name){error.textContent='Escribe un nombre para la colección.';error.hidden=false;input.focus();return;}
+      if(collections.some(item=>item.id!==c?.id&&norm(item.name)===norm(name))){error.textContent='Ya existe una colección con ese nombre.';error.hidden=false;input.focus();return;}
+      if(c){const old=c.name;c.name=name;if(!persistCollections()){c.name=old;error.textContent='No se pudieron guardar los cambios. Inténtalo de nuevo.';error.hidden=false;return;}}
+      closeSaveModal();renderCollections();if(collectionPage)location.reload();return;
+    }
+    const form=e.target.closest('.collection-create-form');
+    if(form){e.preventDefault();createCollection(form.querySelector('input').value,true);}
+  });
   document.addEventListener('click',e=>{
-    const bookmark=e.target.closest('.bookmark-button');if(bookmark){const card=bookmark.closest('.recipe-card');if(!card)return;const id=recipeId(card);const img=card.querySelector('img'),title=card.querySelector('h3');if(img&&title)catalog.set(id,{id,title:title.textContent.trim(),image:img.getAttribute('src'),meta:[...card.querySelectorAll('.card-meta')].map(x=>x.textContent.trim())});if(savedSet.has(id)){savedSet.delete(id);collections.forEach(c=>c.recipeIds=c.recipeIds.filter(x=>x!==id));persistCollections();persist();updateButtons();}else openSaveModal(id);return;}
-    const savedMark=e.target.closest('.saved-bookmark');if(savedMark){const card=savedMark.closest('.saved-card');if(card){savedSet.delete(recipeId(card));persist();renderSaved();updateButtons();}return;}
+    // Resolver primero esta acción: quitar de colección no elimina de Guardados.
+    const removeCollectionRecipe=e.target.closest('.collection-remove');
+    if(removeCollectionRecipe){
+      const card=removeCollectionRecipe.closest('.saved-card');
+      const recipe=card?.dataset.collectionRecipe;
+      const collectionId=collectionPage?new URLSearchParams(location.search).get('id'):activeCollection;
+      if(recipe&&collectionId)openCollectionRemoveModal(recipe,collectionId);
+      return;
+    }
+    const bookmark=e.target.closest('.bookmark-button');if(bookmark){const card=bookmark.closest('.recipe-card');if(!card)return;const id=recipeId(card);const img=card.querySelector('img'),title=card.querySelector('h3');if(img&&title)catalog.set(id,{id,title:title.textContent.trim(),image:img.getAttribute('src'),meta:[...card.querySelectorAll('.card-meta')].map(x=>x.textContent.trim())});persistCatalog();openSaveModal(id);return;}
+    const savedMark=e.target.closest('.saved-bookmark');if(savedMark){const card=savedMark.closest('.saved-card');if(card){const id=recipeId(card);openGeneralRemoveModal(id);}return;}
     const cat=e.target.closest('.recipe-category');if(cat){e.preventDefault();}
     const prodCat=e.target.closest('.products-category');if(prodCat){document.querySelectorAll('.products-category').forEach(b=>b.classList.remove('is-active'));prodCat.classList.add('is-active');filterProducts('',norm(prodCat.textContent));}
     const modalClose=e.target.closest('.save-modal-close');if(modalClose){closeSaveModal();return;}
     if(e.target.classList.contains('save-modal-overlay')){closeSaveModal();return;}
-    const saveGeneral=e.target.closest('[data-save-general]');if(saveGeneral&&pendingRecipe){savedSet.add(pendingRecipe);collections.forEach(c=>c.recipeIds=(c.recipeIds||[]).filter(id=>id!==pendingRecipe));persistCollections();persist();updateButtons();closeSaveModal();return;}
-    const saveToCollection=e.target.closest('[data-save-collection]');if(saveToCollection&&pendingRecipe){const c=collections.find(x=>x.id===saveToCollection.dataset.saveCollection);if(c&&!c.recipeIds.includes(pendingRecipe))c.recipeIds.push(pendingRecipe);savedSet.add(pendingRecipe);persist();persistCollections();updateButtons();closeSaveModal();return;}
+    const saveGeneral=e.target.closest('[data-save-general]');if(saveGeneral&&pendingRecipe){if(savedSet.has(pendingRecipe))savedSet.delete(pendingRecipe);else savedSet.add(pendingRecipe);persistCatalog();persist();openSaveModal(pendingRecipe);updateButtons();return;}
+    const saveToCollection=e.target.closest('[data-save-collection]');if(saveToCollection&&pendingRecipe){const c=collections.find(x=>x.id===saveToCollection.dataset.saveCollection);if(c){c.recipeIds=c.recipeIds||[];if(c.recipeIds.includes(pendingRecipe))c.recipeIds=c.recipeIds.filter(id=>id!==pendingRecipe);else c.recipeIds.push(pendingRecipe);persistCatalog();persistCollections();}openSaveModal(pendingRecipe);updateButtons();return;}
+    if(e.target.closest('[data-general-remove-only]')&&pendingGeneralRemoval){savedSet.delete(pendingGeneralRemoval);persist();closeSaveModal();renderSaved();updateButtons();return;}
+    if(e.target.closest('[data-general-remove-all]')&&pendingGeneralRemoval){const id=pendingGeneralRemoval;savedSet.delete(id);collections.forEach(c=>{c.recipeIds=(c.recipeIds||[]).filter(recipe=>recipe!==id);});persist();persistCollections();closeSaveModal();renderSaved();updateButtons();return;}
+    if(e.target.closest('[data-general-remove-cancel]')){closeSaveModal();return;}
+    if(e.target.closest('[data-confirm-delete-collection]')&&pendingCollectionAction?.type==='delete'){
+      const id=pendingCollectionAction.id;collections=collections.filter(c=>c.id!==id);persistCollections();activeCollection=null;closeSaveModal();
+      if(collectionPage)location.href='guardados.html';else{renderCollections();if(collectionGrid)collectionGrid.hidden=false;}return;
+    }
+    const removeKeep=e.target.closest('[data-remove-keep]');
+    const removeEverywhere=e.target.closest('[data-remove-everywhere]');
+    if((removeKeep||removeEverywhere)&&pendingRemoval){const {recipe,collectionId}=pendingRemoval;const c=collections.find(item=>item.id===collectionId);if(c)c.recipeIds=(c.recipeIds||[]).filter(id=>id!==recipe);if(removeKeep)savedSet.add(recipe);else savedSet.delete(recipe);persistCollections();persist();closeSaveModal();if(collectionPage){location.reload();}else{renderCollections();renderCollectionDetail();updateButtons();}return;}
+    if(e.target.closest('[data-remove-cancel]')){closeSaveModal();return;}
+    if(e.target.closest('[data-create-empty-collection]')){pendingRecipe=null;showCreateCollectionModal();return;}
     if(e.target.closest('[data-create-collection]')){showCreateCollectionModal();return;}
-    if(e.target.closest('.collection-cancel')){openSaveModal(pendingRecipe);return;}
-    const createForm=e.target.closest('.collection-create-form');if(createForm){e.preventDefault();createCollection(createForm.querySelector('input').value,true);return;}
+    if(e.target.closest('.collection-cancel')){if(pendingRecipe)openSaveModal(pendingRecipe);else closeSaveModal();return;}
     const openCollection=e.target.closest('[data-collection-open]');if(openCollection){location.href=`coleccion.html?id=${encodeURIComponent(openCollection.dataset.collectionOpen)}`;return;}
     if(e.target.closest('[data-collection-back]')){activeCollection=null;renderCollections();if(collectionGrid)collectionGrid.hidden=false;return;}
-    const removeCollectionRecipe=e.target.closest('.collection-remove');if(removeCollectionRecipe){const card=removeCollectionRecipe.closest('.saved-card');const id=card?.dataset.collectionRecipe;const c=collections.find(x=>x.id===activeCollection);if(c&&id){c.recipeIds=c.recipeIds.filter(x=>x!==id);persistCollections();renderCollectionDetail();}return;}
-    const renameCollection=e.target.closest('[data-collection-rename]');if(renameCollection){const c=collections.find(x=>x.id===renameCollection.dataset.collectionRename);if(c){const name=prompt('Nuevo nombre de la colección:',c.name);if(name?.trim()){c.name=name.trim();persistCollections();renderCollections();}}return;}
-    const deleteCollection=e.target.closest('[data-collection-delete]');if(deleteCollection){const c=collections.find(x=>x.id===deleteCollection.dataset.collectionDelete);if(c&&confirm(`¿Eliminar la colección "${c.name}"? Las recetas seguirán en Guardados.`)){collections=collections.filter(x=>x.id!==c.id);activeCollection=null;persistCollections();renderCollections();if(collectionGrid)collectionGrid.hidden=false;}return;}
-    const createCollectionBtn=e.target.closest('[data-create-collection]');if(createCollectionBtn){pendingRecipe=null;showCreateCollectionModal();return;}
+    const menuToggle=e.target.closest('[data-collection-menu-toggle]');
+    if(menuToggle){
+      const wrap=menuToggle.closest('.collection-card-menu');
+      const menu=wrap?.querySelector('.collection-menu');
+      const willOpen=!!menu?.hidden;
+      document.querySelectorAll('.collection-menu').forEach(item=>{item.hidden=true;item.closest('.collection-card-menu')?.querySelector('.collection-menu-trigger')?.setAttribute('aria-expanded','false');});
+      if(menu&&willOpen){menu.hidden=false;menuToggle.setAttribute('aria-expanded','true');}
+      return;
+    }
+    if(!e.target.closest('.collection-card-menu')){
+      document.querySelectorAll('.collection-menu').forEach(item=>{item.hidden=true;item.closest('.collection-card-menu')?.querySelector('.collection-menu-trigger')?.setAttribute('aria-expanded','false');});
+    }
+    const renameCollection=e.target.closest('[data-collection-rename]');if(renameCollection){openRenameCollectionModal(renameCollection.dataset.collectionRename);return;}
+    const deleteCollection=e.target.closest('[data-collection-delete]');if(deleteCollection){openDeleteCollectionModal(deleteCollection.dataset.collectionDelete);return;}
     const tab=e.target.closest('.saved-tab');if(tab){document.querySelectorAll('.saved-tab').forEach(t=>{t.classList.toggle('is-active',t===tab);t.setAttribute('aria-selected',String(t===tab));});activeCollection=null;renderSaved();}
     const missionTab=e.target.closest('.mission-tab');if(missionTab){const tabs=[...document.querySelectorAll('.mission-tab')];tabs.forEach(t=>t.classList.toggle('is-selected',t===missionTab));showMissions(missionTab.textContent.trim());}
+  });
+  document.addEventListener('change',e=>{
+    const input=e.target.closest('[data-collection-cover]');
+    if(!input)return;
+    const file=input.files?.[0];if(!file)return;
+    const collection=collections.find(c=>c.id===input.dataset.collectionCover);
+    if(!collection){alert('No encontramos esa colección.');input.value='';return;}
+    if(!file.type.startsWith('image/')){alert('Selecciona un archivo de imagen válido.');input.value='';return;}
+    if(file.size>2*1024*1024){alert('La imagen debe pesar máximo 2 MB.');input.value='';return;}
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const previous=collection.coverImage;collection.coverImage=reader.result;
+      if(!persistCollections()){collection.coverImage=previous;alert('No se pudo guardar la portada. El almacenamiento del navegador podría estar lleno.');return;}
+      renderCollections();
+    };
+    reader.onerror=()=>alert('No se pudo leer la imagen. Inténtalo nuevamente.');
+    reader.readAsDataURL(file);
+    input.value='';
   });
   document.querySelectorAll('.recipe-search input[type=search], .search-form input[type=search]').forEach(input=>input.addEventListener('input',()=>filterRecipes(norm(input.value),recipeFilterCategory)));
   document.querySelectorAll('.recipe-category').forEach(cat=>cat.addEventListener('click',()=>{document.querySelectorAll('.recipe-search input[type=search], .search-form input[type=search]').forEach(i=>i.value='');filterRecipes('',norm(cat.querySelector('h2')?.textContent));}));
